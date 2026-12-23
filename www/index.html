@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>For You</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap');
+
+    :root {
+      --bg-deep: #0b0306;
+      --bg-burgundy: #240812;
+      --bg-wine: #3d0f20;
+      --rose-gold: #e8b4b8;
+      --gold-soft: #f3d5a5;
+      --gold-glow: rgba(243, 213, 165, 0.35);
+      --glass-bg: rgba(255, 255, 255, 0.045);
+      --glass-border: rgba(232, 180, 184, 0.18);
+      --text-main: #f9eef0;
+      --text-muted: rgba(249, 238, 240, 0.68);
+      --ivory: #f7f1e5;
+      --ivory-dark: #ebe0cc;
+      --ink: #2c1e1a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, var(--bg-wine) 0%, var(--bg-burgundy) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Bokeh Canvas */
+    #bokeh-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Progress Bar */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 20px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      margin-right: 14px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 14%;
+      background: linear-gradient(90deg, var(--rose-gold), var(--gold-soft));
+      box-shadow: 0 0 10px var(--gold-glow);
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sound-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      color: var(--gold-soft);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Screen Container */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 24px 36px;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px) scale(0.98);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .chapter-tag {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--rose-gold);
+      margin-bottom: 14px;
+      opacity: 0.85;
+    }
+
+    h1, h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 500;
+      text-align: center;
+      line-height: 1.3;
+      color: #fff6f7;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+
+    p.subtitle {
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-muted);
+      text-align: center;
+      max-width: 320px;
+      margin-bottom: 28px;
+    }
+
+    .glass-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      margin-top: 22px;
+      padding: 14px 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 213, 165, 0.4);
+      background: linear-gradient(135deg, rgba(232, 180, 184, 0.22), rgba(243, 213, 165, 0.12));
+      color: #fff7f0;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    /* Chapter 1: Heartbeat */
+    .heart-orb-wrap {
+      position: relative;
+      width: 160px;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0 28px;
+    }
+
+    .heart-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(232, 180, 184, 0.35);
+      animation: pulseRing 2.2s infinite ease-out;
+    }
+
+    .heart-ring:nth-child(2) {
+      animation-delay: 0.7s;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.6); opacity: 0.8; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+
+    .heart-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 1px solid rgba(243, 213, 165, 0.5);
+      background: radial-gradient(circle at 35% 30%, #f3d5a5 0%, #c96f7d 45%, #5c192b 100%);
+      box-shadow: 0 0 35px rgba(232, 180, 184, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      animation: heartbeat 1.8s infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.1); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.07); }
+      70% { transform: scale(1); }
+    }
+
+    .hold-progress {
+      width: 180px;
+      height: 4px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .hold-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--rose-gold), var(--gold-soft));
+      transition: width 0.08s linear;
+    }
+
+    /* Chapter 2: Timeline Slider */
+    .month-display {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      color: var(--gold-soft);
+      margin-bottom: 10px;
+    }
+
+    .month-text {
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-main);
+      text-align: center;
+      min-height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      margin: 22px 0 8px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--gold-soft);
+      box-shadow: 0 0 14px rgba(243, 213, 165, 0.8);
+      cursor: pointer;
+    }
+
+    /* Chapter 3: Radio Tuner */
+    .freq-display {
+      font-family: 'Playfair Display', serif;
+      font-size: 46px;
+      letter-spacing: 2px;
+      color: var(--rose-gold);
+      text-shadow: 0 0 22px rgba(232, 180, 184, 0.35);
+      margin: 10px 0 4px;
+    }
+
+    .freq-display.locked {
+      color: var(--gold-soft);
+      text-shadow: 0 0 28px rgba(243, 213, 165, 0.85);
+    }
+
+    .signal-status {
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    /* Chapter 4: Flip Cards */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 340px;
+    }
+
+    .realization-card {
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.05);
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+
+    .realization-card.opened {
+      background: rgba(232, 180, 184, 0.14);
+      border-color: rgba(243, 213, 165, 0.4);
+    }
+
+    .card-front {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+
+    .card-back {
+      display: none;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #fff6f7;
+      margin-top: 6px;
+    }
+
+    .realization-card.opened .card-back {
+      display: block;
+    }
+
+    /* Chapter 5: Stars */
+    .star-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+
+    .star-node {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gold-soft);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+
+    .star-node.lit {
+      background: radial-gradient(circle, rgba(243, 213, 165, 0.35), rgba(232, 180, 184, 0.12));
+      border-color: var(--gold-soft);
+      box-shadow: 0 0 20px rgba(243, 213, 165, 0.5);
+      transform: scale(1.08);
+    }
+
+    .star-quote {
+      min-height: 60px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 19px;
+      line-height: 1.45;
+      text-align: center;
+      color: #fff4ea;
+    }
+
+    /* Chapter 6: Ivory Parchment Letter */
+    .letter-screen {
+      justify-content: flex-start;
+      padding-top: 62px;
+      padding-bottom: 24px;
+    }
+
+    .parchment-scroll {
+      width: 100%;
+      max-width: 400px;
+      max-height: calc(100dvh - 140px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255,255,255,0.6), transparent 60%),
+        linear-gradient(180deg, var(--ivory) 0%, var(--ivory-dark) 100%);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 32px 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(139, 109, 76, 0.18);
+      border: 1px solid rgba(139, 109, 76, 0.28);
+      user-select: text;
+    }
+
+    .parchment-scroll h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 22px;
+      color: #4a1f28;
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .parchment-scroll p {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 19px;
+      line-height: 1.62;
+      margin-bottom: 14px;
+      color: #2c1e1a;
+      text-align: left;
+    }
+
+    .parchment-scroll .signature {
+      margin-top: 22px;
+      font-style: italic;
+      font-weight: 600;
+      color: #4a1f28;
+    }
+
+    /* Chapter 7: Final Seal */
+    .seal-btn {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 2px solid rgba(243, 213, 165, 0.55);
+      background: radial-gradient(circle at 30% 30%, #b83b5e, #6a1b2e);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.5), 0 0 25px rgba(232, 180, 184, 0.3);
+      color: var(--gold-soft);
+      font-family: 'Playfair Display', serif;
+      font-size: 15px;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      margin: 20px 0;
+      transition: transform 0.3s ease;
+    }
+
+    .seal-btn:active {
+      transform: scale(0.92);
+    }
+
+    .final-msg {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      line-height: 1.5;
+      color: var(--gold-soft);
+      text-align: center;
+      margin-top: 10px;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+
+    .final-msg.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bokeh-canvas"></canvas>
+
+  <div class="top-bar">
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <button class="sound-btn" id="sound-toggle" aria-label="Toggle Sound">♪</button>
+  </div>
+
+  <!-- Chapter 1: Heartbeat -->
+  <section class="screen active" id="screen-1">
+    <div class="chapter-tag">Chapter I · The Signal</div>
+    <h1>Wait a Moment...</h1>
+    <p class="subtitle">Put on your earphones if you can. Tap and hold the heart until it connects.</p>
+    <div class="heart-orb-wrap">
+      <div class="heart-ring"></div>
+      <div class="heart-ring"></div>
+      <div class="heart-btn" id="heart-hold">❤</div>
+    </div>
+    <div class="hold-progress"><div class="hold-fill" id="hold-fill"></div></div>
+    <p class="subtitle" style="margin-top:12px; font-size:12px;" id="hold-hint">Hold to begin</p>
+  </section>
+
+  <!-- Chapter 2: Timeline -->
+  <section class="screen" id="screen-2">
+    <div class="chapter-tag">Chapter II · Since May</div>
+    <div class="glass-card">
+      <div class="month-display" id="month-label">May</div>
+      <div class="month-text" id="month-desc">The month I made a choice I thought I could live with—and let go of someone who truly mattered.</div>
+      <input type="range" id="month-slider" min="0" max="7" value="0" />
+      <p class="subtitle" style="margin:6px 0 0; font-size:11px;">Slide slowly from May to December</p>
+      <button class="btn-primary" onclick="goToScreen(3)">Continue</button>
+    </div>
+  </section>
+
+  <!-- Chapter 3: Radio Frequency Dial -->
+  <section class="screen" id="screen-3">
+    <div class="chapter-tag">Chapter III · Hidden Frequency</div>
+    <div class="glass-card">
+      <h2>Tune to 92.5 MHz</h2>
+      <p class="subtitle" style="margin-bottom:8px;">Move the dial until the signal clears.</p>
+      <div class="freq-display" id="freq-display">88.0</div>
+      <div class="signal-status" id="signal-status">Static · Searching...</div>
+      <input type="range" id="freq-slider" min="880" max="1080" value="880" step="1" />
+      <button class="btn-primary" id="freq-next" style="opacity:0.4; pointer-events:none;" onclick="goToScreen(4)">Signal Locked</button>
+    </div>
+  </section>
+
+  <!-- Chapter 4: Realizations -->
+  <section class="screen" id="screen-4">
+    <div class="chapter-tag">Chapter IV · Truths I Realized</div>
+    <h2>Tap Each Card</h2>
+    <p class="subtitle" style="margin-bottom:18px;">No excuses—just what the silence taught me.</p>
+    <div class="card-grid">
+      <div class="realization-card" onclick="openCard(this)">
+        <div class="card-front">01 · My Confusion</div>
+        <div class="card-back">I was stuck chasing what I thought I wanted, while losing someone who was genuinely there for me.</div>
+      </div>
+      <div class="realization-card" onclick="openCard(this)">
+        <div class="card-front">02 · Your Value</div>
+        <div class="card-back">It wasn't that you weren't enough. I was just too late to understand how rare your presence actually was.</div>
+      </div>
+      <div class="realization-card" onclick="openCard(this)">
+        <div class="card-front">03 · Coming Back</div>
+        <div class="card-back">I don't just miss the past—I want to show up more honestly, maturely, and carefully for your feelings.</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goToScreen(5)">Next Chapter</button>
+  </section>
+
+  <!-- Chapter 5: Little Things -->
+  <section class="screen" id="screen-5">
+    <div class="chapter-tag">Chapter V · The Little Things</div>
+    <div class="glass-card">
+      <h2>Light Every Star</h2>
+      <p class="subtitle" style="margin-bottom:8px;">Tap each star to reveal what I still miss.</p>
+      <div class="star-grid">
+        <button class="star-node" onclick="lightStar(this, 'The random conversations that made ordinary days feel lighter.')">✦</button>
+        <button class="star-node" onclick="lightStar(this, 'The calm way your presence made everything feel a little more special.')">✦</button>
+        <button class="star-node" onclick="lightStar(this, 'Knowing someone genuinely cared about me without asking for anything.')">✦</button>
+        <button class="star-node" onclick="lightStar(this, 'The moments I took for granted when you were right there.')">✦</button>
+      </div>
+      <div class="star-quote" id="star-quote">Tap a star above...</div>
+      <button class="btn-primary" onclick="goToScreen(6)">Read My Letter</button>
+    </div>
+  </section>
+
+  <!-- Chapter 6: Full Letter on Ivory Parchment -->
+  <section class="screen letter-screen" id="screen-6">
+    <div class="chapter-tag" style="margin-bottom:10px;">Chapter VI · The Letter</div>
+    <div class="parchment-scroll">
+      <h2>To The Girl I Never Should Have Let Go... ❤️</h2>
+
+      <p>I don't know where to begin, but I know there are a thousand things I wish I could tell you.</p>
+
+      <p>Back in May, I made a decision that I thought I could live with. I let you go, even though a part of me probably knew how much you meant to me.</p>
+
+      <p>I was lost in my own thoughts, stuck between what I had and what I thought I wanted. I kept thinking about someone from my past, someone I knew I might never have. And somewhere in all that confusion, I ended up letting go of someone who was actually there, someone who genuinely cared about me.</p>
+
+      <p>And honestly, that's something I regret.</p>
+
+      <p>I'm not writing this to make excuses for what I did. I know I hurt you, and I know saying sorry won't magically undo everything.</p>
+
+      <p>Maybe I understood your value a little too late. Maybe I needed to lose your presence to realise how much it meant to have you in my life.</p>
+
+      <p>I miss the little things. The conversations, the random moments, the way you made ordinary days feel a little more special.</p>
+
+      <p>I don't know what you feel about me anymore. I don't know whether there's still a place for me in your heart, and I don't want to assume that there is.</p>
+
+      <p>But there's one thing I want you to know:</p>
+
+      <p>If I could go back to May, I would make a different choice.</p>
+
+      <p>I'm not asking you to forget what happened or pretend that nothing ever went wrong. I just wish I could get one chance to show you that I can be more honest, more mature and more careful with your feelings.</p>
+
+      <p>I don't want to come back just because I'm missing the past. I want to come back because I've realised what I failed to appreciate when I had it.</p>
+
+      <p>And if you ever decide to give us another chance, I promise I'll never take your presence for granted again.</p>
+
+      <p>You were never someone I wanted to hurt.</p>
+
+      <p>I'm sorry I made you feel like you weren't enough when the truth was that I was confused about what I wanted.</p>
+
+      <p>I don't know if we can write another chapter together, but if you let me, I'd really like to try.</p>
+
+      <p class="signature">With a heart full of regret and hope. ❤️</p>
+    </div>
+    <button class="btn-primary" style="margin-top:14px;" onclick="goToScreen(7)">Final Chapter</button>
+  </section>
+
+  <!-- Chapter 7: Closing Seal -->
+  <section class="screen" id="screen-7">
+    <div class="chapter-tag">Chapter VII · No Pressure</div>
+    <h2>Take All The Time You Need</h2>
+    <p class="subtitle">I just wanted you to know the truth—honestly and without expectations. Tap the seal to close this chapter gently.</p>
+    <div class="seal-btn" id="seal-btn" onclick="sealLetter()">SEAL</div>
+    <div class="final-msg" id="final-msg">Whenever you're ready, I'm right here.<br/>Thank you for reading. ❤️</div>
+  </section>
+
+  <script>
+    // Floating Golden Bokeh Particles
+    const canvas = document.getElementById('bokeh-canvas');
+    const ctx = canvas.getContext('2d');
+   
