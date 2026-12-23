@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0d10" />
+  <title>For You — Rehnuma</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');
+
+    :root {
+      --bg-deep: #14080b;
+      --bg-mid: #240f15;
+      --paper-light: #fbf5e9;
+      --paper-mid: #f3e6cf;
+      --paper-edge: #dfc8a4;
+      --ink-main: #2e1d18;
+      --ink-soft: #5c3d32;
+      --wax-red: #7a1c28;
+      --wax-dark: #4f0e17;
+      --wax-light: #a32c3b;
+      --gold: #d4af6a;
+      --gold-soft: rgba(212, 175, 106, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 25%, #2f141c 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--ink-main);
+      font-family: 'Lora', 'Cormorant Garamond', Georgia, serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient Canvas for Rose Petals & Golden Dust */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Warm Candle Glow Overlay */
+    .candle-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at 50% 40%, rgba(255, 185, 110, 0.14) 0%, rgba(212, 120, 80, 0.05) 40%, transparent 75%);
+      animation: flicker 4.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes flicker {
+      0% { opacity: 0.72; transform: scale(1); }
+      35% { opacity: 0.9; transform: scale(1.03); }
+      70% { opacity: 0.78; transform: scale(0.99); }
+      100% { opacity: 0.95; transform: scale(1.04); }
+    }
+
+    /* Main Stage */
+    .stage {
+      position: relative;
+      z-index: 3;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 18px 96px;
+    }
+
+    /* Header Subtitle */
+    .whisper {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.85;
+      margin-bottom: 18px;
+      text-align: center;
+      transition: opacity 0.8s ease;
+    }
+
+    /* Envelope Wrapper */
+    .envelope-container {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-container.hidden {
+      opacity: 0;
+      transform: translateY(-28px) scale(0.94);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.48 / 1;
+      background: linear-gradient(145deg, #f3e4cb 0%, #e5cfa9 55%, #d6ba8f 100%);
+      border-radius: 8px;
+      box-shadow:
+        0 28px 65px rgba(0, 0, 0, 0.65),
+        0 0 40px rgba(212, 175, 106, 0.14),
+        inset 0 0 24px rgba(120, 82, 42, 0.2);
+      cursor: pointer;
+      perspective: 1000px;
+      overflow: visible;
+    }
+
+    /* Envelope Inner Pocket Triangles */
+    .env-pocket {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .env-pocket::before,
+    .env-pocket::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+    }
+
+    .env-pocket::before {
+      left: 0;
+      border-width: 0 0 132px 180px;
+      border-color: transparent transparent #e3cb9f transparent;
+      filter: drop-shadow(1px -2px 3px rgba(90, 60, 30, 0.15));
+    }
+
+    .env-pocket::after {
+      right: 0;
+      border-width: 0 180px 132px 0;
+      border-color: transparent transparent #ebd7b3 transparent;
+      filter: drop-shadow(-1px -2px 3px rgba(90, 60, 30, 0.15));
+    }
+
+    /* Top Flap */
+    .env-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      background: linear-gradient(180deg, #e8d2ab 0%, #d8bc8e 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.9s cubic-bezier(0.25, 1, 0.35, 1);
+      z-index: 4;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
+    }
+
+    .envelope.opening .env-flap {
+      transform: rotateX(175deg);
+      z-index: 1;
+    }
+
+    /* Wax Seal Button */
+    .wax-seal {
+      position: absolute;
+      top: 53%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: none;
+      background: radial-gradient(circle at 35% 30%, var(--wax-light) 0%, var(--wax-red) 55%, var(--wax-dark) 100%);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.45),
+        inset 0 2px 5px rgba(255, 180, 190, 0.35),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f6e0b5;
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.7rem;
+      z-index: 6;
+      cursor: pointer;
+      transition: transform 0.3s ease, opacity 0.4s ease;
+      animation: sealPulse 2.6s ease-in-out infinite;
+    }
+
+    .wax-seal::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(246, 224, 181, 0.4);
+    }
+
+    .envelope.opening .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.75);
+      animation: none;
+    }
+
+    @keyframes sealPulse {
+      0%, 100% { box-shadow: 0 8px 18px rgba(0,0,0,0.45), 0 0 0 0 rgba(163,44,59,0.45); }
+      50% { box-shadow: 0 8px 22px rgba(0,0,0,0.5), 0 0 0 10px rgba(163,44,59,0); }
+    }
+
+    .tap-hint {
+      margin-top: 22px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: rgba(251, 245, 233, 0.78);
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    /* Letter Card */
+    .letter-wrapper {
+      width: 100%;
+      max-width: 640px;
+      display: none;
+      opacity: 0;
+      transform: translateY(34px) scale(0.98);
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .letter-wrapper.visible {
+      display: block;
+    }
+
+    .letter-wrapper.revealed {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .parchment {
+      position: relative;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255, 252, 244, 0.85), transparent 60%),
+        linear-gradient(170deg, var(--paper-light) 0%, var(--paper-mid) 58%, #ebd7b5 100%);
+      border-radius: 6px;
+      padding: 40px 26px 46px;
+      box-shadow:
+        0 26px 70px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(160, 120, 70, 0.25),
+        inset 0 0 42px rgba(139, 98, 52, 0.16);
+      border: 1px solid rgba(212, 175, 106, 0.35);
+    }
+
+    /* Subtle Decorative Corners */
+    .parchment::before {
+      content: '';
+      position: absolute;
+      inset: 10px;
+      border: 1px solid rgba(122, 28, 40, 0.16);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .letter-date {
+      text-align: right;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      opacity: 0.78;
+      margin-bottom: 18px;
+    }
+
+    .letter-title {
+      font-family: 'Great Vibes', 'Cormorant Garamond', cursive;
+      font-size: 2.15rem;
+      line-height: 1.25;
+      color: var(--wax-red);
+      text-align: center;
+      margin-bottom: 26px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .letter-body p {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 1.02rem;
+      line-height: 1.82;
+      color: var(--ink-main);
+      margin-bottom: 18px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+    }
+
+    .letter-body p.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .letter-body p.highlight-line {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.32rem;
+      font-weight: 600;
+      color: var(--wax-red);
+      text-align: center;
+      padding: 12px 10px;
+      margin: 22px 0;
+      border-top: 1px solid rgba(122, 28, 40, 0.2);
+      border-bottom: 1px solid rgba(122, 28, 40, 0.2);
+    }
+
+    .letter-closing {
+      margin-top: 30px;
+      text-align: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.25rem;
+      color: var(--ink-soft);
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .letter-closing.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Divider Seal */
+    .seal-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 26px 0 20px;
+    }
+
+    .seal-divider .line {
+      height: 1px;
+      width: 58px;
+      background: linear-gradient(90deg, transparent, rgba(122, 28, 40, 0.45), transparent);
+    }
+
+    /* Bottom Action Button */
+    .close-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px auto 0;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(122, 28, 40, 0.35);
+      background: rgba(122, 28, 40, 0.08);
+      color: var(--wax-red);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.2s ease;
+    }
+
+    .close-btn:active {
+      transform: scale(0.96);
+      background: rgba(122, 28, 40, 0.16);
+    }
+
+    /* Floating Audio Control Bar */
+    .audio-bar {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(24, 10, 14, 0.82);
+      border: 1px solid var(--gold-soft);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    .audio-btn {
+      border: none;
+      background: transparent;
+      color: var(--gold);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.88rem;
+      letter-spacing: 0.05em;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s ease;
+    }
+
+    .audio-btn.active {
+      background: rgba(212, 175, 106, 0.2);
+      color: #fff3d6;
+    }
+
+    .audio-divider {
+      width: 1px;
+      height: 16px;
+      background: rgba(212, 175, 106, 0.28);
+    }
+
+    @media (min-width: 600px) {
+      .parchment {
+        padding: 52px 48px 56px;
+      }
+      .letter-title {
+        font-size: 2.6rem;
+      }
+      .letter-body p {
+        font-size: 1.08rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="ambient-canvas"></canvas>
+  <div class="candle-glow"></div>
+
+  <main class="stage">
+    <div class="whisper" id="whisper-text">A Letter Kept Quiet Since May</div>
+
+    <!-- Sealed Envelope -->
+    <section class="envelope-container" id="envelope-section">
+      <div class="envelope" id="envelope" role="button" aria-label="Open sealed letter">
+        <div class="env-pocket"></div>
+        <div class="env-flap"></div>
+        <button class="wax-seal" id="wax-seal-btn" type="button" aria-label="Break wax seal">R</button>
+      </div>
+      <p class="tap-hint">Tap the wax seal to open…</p>
+    </section>
+
+    <!-- Letter Content -->
+    <article class="letter-wrapper" id="letter-section" aria-live="polite">
+      <div class="parchment">
+        <div class="letter-date">May • Unspoken Words</div>
+        <h1 class="letter-title">To The Girl I Never Should Have Let Go... ❤️</h1>
+
+        <div class="letter-body" id="letter-body">
+          <p>I don't know where to begin, but I know there are a thousand things I wish I could tell you.</p>
+          <p>Back in May, I made a decision that I thought I could live with. I let you go, even though a part of me probably knew how much you meant to me.</p>
+          <p>I was lost in my own thoughts, stuck between what I had and what I thought I wanted. I kept thinking about someone from my past, someone I knew I might never have. And somewhere in all that confusion, I ended up letting go of someone who was actually there, someone who genuinely cared about me.</p>
+          <p>And honestly, that's something I regret.</p>
+          <p>I'm not writing this to make excuses for what I did. I know I hurt you, and I know saying sorry won't magically undo everything.</p>
+          <p>Maybe I understood your value a little too late. Maybe I needed to lose your presence to realise how much it meant to have you in my life.</p>
+          <p>I miss the little things. The conversations, the random moments, the way you made ordinary days feel a little more special.</p>
+          <p>I don't know what you feel about me anymore. I don't know whether there's still a place for me in your heart, and I don't want to assume that there is.</p>
+          <p>But there's one thing I want you to know:</p>
+          <p class="highlight-line">If I could go back to May, I would make a different choice.</p>
+          <p>I'm not asking you to forget what happened or pretend that nothing ever went wrong. I just wish I could get one chance to show you that I can be more honest, more mature and more careful with your feelings.</p>
+          <p>I don't want to come back just because I'm missing the past. I want to come back because I've realised what I failed to appreciate when I had it.</p>
+          <p>And if you ever decide to give us another chance, I promise I'll never take your presence for granted again.</p>
+          <p>You were never someone I wanted to hurt.</p>
+          <p>I'm sorry I made you feel like you weren't enough when the truth was that I was confused about what I wanted.</p>
+          <p>I don't know if we can write another chapter together, but if you let me, I'd really like to try.</p>
+        </div>
+
+        <div class="seal-divider">
+          <span class="line"></span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 6.8 5c2.1 0 3.7 1.2 5.2 2.9C13.5 6.2 15.1 5 17.2 5c3.6 0 5.8 3.8 4 7.3C19 16.5 12 21 12 21z" fill="#7a1c28" opacity="0.85"/>
+          </svg>
+          <span class="line"></span>
+        </div>
+
+        <div class="letter-closing" id="letter-closing">
+          With a heart full of regret and hope. ❤️
+        </div>
+
+        <div style="text-align: center; margin-top: 22px;">
+          <button class="close-btn" id="close-envelope-btn" type="button">
+            Seal Letter Again
+          </button>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <!-- Floating Audio Controls -->
+  <div class="audio-bar" aria-label="Music controls">
+    <button class="audio-btn" id="play-pause-btn" type="button">▶ Play</button>
+    <span class="audio-divider"></span>
+    <button class="audio-btn active" id="track-1-btn" type="button">I</button>
+    <button class="audio-btn" id="track-2-btn" type="button">II</button>
+  </div>
+
+  <!-- Local Relative Audio Assets (Android Capacitor WebView Safe) -->
+  <audio id="bg-music-1" src="./assets/romantic_instrumental_01.wav" preload="metadata" loop></audio>
+  <audio id="bg-music-2" src="./assets/romantic_instrumental_02.wav" preload="metadata" loop></audio>
+  <audio id="sfx-paper" src="./assets/ui_paper_flip.wav" preload="auto"></audio>
+  <audio id="sfx-tap" src="./assets/ui_soft_tap.wav" preload="auto"></audio>
+  <audio id="sfx-chime" src="./assets/ui_gentle_chime.wav" preload="auto"></audio>
+
+  <script>
+    (function () {
+      const envelope = document.getElementById('envelope');
+      const envelopeSection = document.getElementById('envelope-section');
+      const waxSealBtn = document.getElementById('wax-seal-btn');
+      const letterSection = document.getElementById('letter-section');
+      const letterBody = document.getElementById('letter-body');
+      const letterClosing = document.getElementById('letter-closing');
+      const closeBtn = document.getElementById('close-envelope-btn');
+      const whisperText = document.getElementById('whisper-text');
+
+      const tracks = [
+        document.getElementById('bg-music-1'),
+        document.getElementById('bg-music-2')
+      ];
+      const sfxPaper = document.getElementById('sfx-paper');
+      const sfxTap = document.getElementById('sfx-tap');
+      const sfxChime = document.getElementById('sfx-chime');
+
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const track1Btn = document.getElementById('track-1-btn');
+      const track2Btn = document.getElementById('track-2-btn');
+
+      let currentTrackIdx = 0;
+      let isPlaying = false;
+      let isOpen = false;
+
+      function safePlay(audioEl, volume = 1) {
+        if (!audioEl) return;
+        try {
+          audioEl.volume = volume;
+          const p = audioEl.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function updateAudioUI() {
+        playPauseBtn.textContent = isPlaying ? '❚❚ Pause' : '▶ Play';
+        track1Btn.classList.toggle('active', currentTrackIdx === 0);
+        track2Btn.classList.toggle('active', currentTrackIdx === 1);
+      }
+
+      function startTrack(idx) {
+        tracks.forEach((t, i) => {
+          if (i !== idx) {
+            try { t.pause(); t.currentTime = 0; } catch (e) {}
+          }
+        });
+        currentTrackIdx = idx;
+        safePlay(tracks[idx], 0.7);
+        isPlaying = true;
+        updateAudioUI();
+      }
+
+      function togglePlayPause() {
+        safePlay(sfxTap, 0.5);
+        const active = tracks[currentTrackIdx];
+        if (isPlaying) {
+          try { active.pause(); } catch (e) {}
+          isPlaying = false;
+        } else {
+          safePlay(active, 0.7);
+          isPlaying = true;
+        }
+        updateAudioUI();
+      }
+
+      playPauseBtn.addEventListener('click', togglePlayPause);
+      track1Btn.addEventListener('click', () => {
+        safePlay(sfxTap, 0.5);
+        startTrack(0);
+      });
+      track2Btn.addEventListener('click', () => {
+        safePlay(sfxTap, 0.5);
+        startTrack(1);
+      });
+
+      // Open Envelope Sequence
+      function openEnvelope() {
+        if (isOpen) return;
+        isOpen = true;
+        safePlay(sfxChime, 0.65);
+        envelope.classList.add('opening');
+        whisperText.style.opacity = '0.35';
+
+        setTimeout(() => {
+          safePlay(sfxPaper, 0.8);
+          startTrack(currentTrackIdx);
+        }, 320);
+
+        setTimeout(() => {
+          envelopeSection.classList.add('hidden');
+          letterSection.classList.add('visible');
+          requestAnimationFrame(() => {
+            letterSection.classList.add('revealed');
+          });
+          revealParagraphs();
+        }, 880);
+      }
+
+      function revealParagraphs() {
+        const paras = Array.from(letterBody.querySelectorAll('p'));
+        paras.forEach((p, idx) => {
+          setTimeout(() => p.classList.add('show'), 140 * idx + 120);
+        });
+        setTimeout(() => {
+          letterClosing.classList.add('show');
+        }, 140 * paras.length + 220);
+      }
+
+      function closeEnvelope() {
+        safePlay(sfxPaper, 0.75);
+        letterSection.classList.remove('revealed');
+        setTimeout(() => {
+          letterSection.classList.remove('visible');
+          letterBody.querySelectorAll('p').forEach(p => p.classList.remove('show'));
+          letterClosing.classList.remove('show');
+          envelope.classList.remove('opening');
+          envelopeSection.classList.remove('hidden');
+          whisperText.style.opacity = '0.85';
+          isOpen = false;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 650);
+      }
+
+      envelope.addEventListener('click', openEnvelope);
+      waxSealBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEnvelope();
+      });
+      closeBtn.addEventListener('click', closeEnvelope);
+
+      // Ambient Rose Petals & Golden Dust Canvas
+      const canvas = document.getElementById('ambient-canvas');
+      const ctx = canvas.getContext('2d');
+      let W = canvas.width = window.innerWidth;
+      let H = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      });
+
+      const particles = [];
+      const PETAL_COUNT = 20;
+      const DUST_COUNT = 34;
+
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        particles.push({
+          type: 'petal',
+          x: Math.random() * W,
+          y: Math.random() * H,
+          size: 5 + Math.random() * 8,
+          vx: -0.35 + Math.random() * 0.7,
+          vy: 0.45 + Math.random() * 0.85,
+          rot: Math.random() * Math.PI * 2,
+          vrot: -0.02 + Math.random() * 0.04,
+          alpha: 0.25 + Math.random() * 0.42
+        });
+      }
+
+      for (let i = 0; i < DUST_COUNT; i++) {
+        particles.push({
+          type: 'dust',
+          x: Math.random() * W,
+          y: Math.random() * H,
+          size: 0.8 + Math.random() * 2.1,
+          vx: -0.18 + Math.random() * 0.36,
+          vy: -0.15 - Math.random() * 0.35,
+          alpha: 0.18 + Math.random() * 0.45
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, W, H);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.type === 'petal') {
+            p.rot += p.vrot;
+            if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+            if (p.x < -20) p.x = W + 20;
+            if (p.x > W + 20) p.x = -20;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = '#9c2435';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size, p.size * 0.58, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+            if (p.x < -10) p.x = W + 10;
+            if (p.x > W + 10) p.x = -10;
+
+            ctx.save();
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = '#f3d492';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
