@@ -1,0 +1,14 @@
+{
+  "appId": "com.tanmay.foryou",
+  "appName": "For You",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
